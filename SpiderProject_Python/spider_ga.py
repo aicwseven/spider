@@ -5,7 +5,7 @@ from get_feet import get_feet
 from mutate import mutate
 from plot_spider_pose import plot_spider_pose
 from pose_fitness import pose_fitness
-from roullet_wheel_selection import roulette_wheel_selection
+from roulette_wheel_selection import roulette_wheel_selection
 from tournament_selection import tournament_selection
 
 # GA parameters
