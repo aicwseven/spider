@@ -4,8 +4,13 @@ M33174 Spider Coursework
 This is a Python implementation of the supplied MATLAB spider model, using
 NumPy and Matplotlib.
 
-The genetic algorithm evolves a population of 24-angle spider poses toward a
-neutral target pose.
+This project implements Part 1 of the coursework. The genetic algorithm
+evolves a population of 24-angle spider poses toward target foot positions
+generated from a phase-shifted gait sequence.
+
+The supplied MATLAB model is reproduced in Python for forward kinematics and
+3D pose visualisation. The neural-network implementation required for Part 2
+is not included in this part of the project.
 
 SETUP (run once, inside this folder)
   python -m pip install -r requirements.txt
