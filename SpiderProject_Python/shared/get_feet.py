@@ -21,3 +21,27 @@ def get_feet(angles):
             base_pos, angle, angles[idx:idx + 3], segment_lengths)
         feet[i, :] = j4  # j4 is the foot
     return feet
+
+
+def get_feet_batch(pop):
+    """Find the feet for every chromosome in the population."""
+    feet = np.empty((len(pop), 8, 3))
+    base_angles = np.deg2rad([45, 75, 105, 135, -135, -105, -75, -45])
+    elevation = np.deg2rad(30)
+
+    # Go through the legs, working on every chromosome at once.
+    for i, base_angle in enumerate(base_angles):
+        idx = 3 * i  # where this leg's angles start
+        direction = base_angle + pop[:, idx]
+        femur_angle = elevation + pop[:, idx + 1]
+        tibia_angle = femur_angle + pop[:, idx + 2]
+
+        # Add up how far this leg reaches out from the body.
+        reach = (1.2 * np.cos(elevation) + 0.7 * np.cos(femur_angle)
+                 + np.cos(tibia_angle))
+        feet[:, i, 0] = 1.5 * np.cos(base_angle) + reach * np.cos(direction)
+        feet[:, i, 1] = np.sin(base_angle) + reach * np.sin(direction)
+        feet[:, i, 2] = (1.2 * np.sin(elevation) + 0.7 * np.sin(femur_angle)
+                         + np.sin(tibia_angle))
+
+    return feet

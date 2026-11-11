@@ -2,10 +2,9 @@ import numpy as np
 
 from part1_ga.crossover import crossover
 from part1_ga.mutate import mutate
-from part1_ga.pose_fitness import pose_fitness
 from part1_ga.roulette_wheel_selection import roulette_wheel_selection
 from part1_ga.tournament_selection import tournament_selection
-from shared.get_feet import get_feet
+from shared.get_feet import get_feet, get_feet_batch
 from shared.plot_spider_pose import plot_spider_pose
 
 # GA parameters
@@ -31,10 +30,12 @@ ub = np.tile([0.5, 0.6, 0.0], 8)     # the highest allowed values
 
 
 def evaluate_population(pop, target_feet, prev_chrom):
-    return np.array([
-        pose_fitness(chrom, target_feet, prev_chrom, w_smooth)
-        for chrom in pop
-    ])
+    # Score how close each spider's feet are to the target.
+    error = np.sum((get_feet_batch(pop) - target_feet) ** 2, axis=(1, 2))
+    if prev_chrom is not None:
+        # Also discourage big jumps from the last frame.
+        error += w_smooth * np.sum((pop - prev_chrom) ** 2, axis=1)
+    return 1 / (1 + error)
 
 
 def select_parents(pop, fitness):
