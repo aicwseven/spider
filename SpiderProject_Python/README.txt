@@ -37,8 +37,13 @@ WHAT EACH FILE DOES
   part2_nn/                            Neural-network implementation
   shared/                              Kinematics and visualisation
   run_ga.py                            Part 1 entry point
+  run_nn.py                            Part 2 entry point
 
-
+RUN THE NEURAL NETWORK
+  python run_nn.py
+  This trains on a 300-frame gait, saves `spider_nn_model.npz`, reports test
+  error, and displays loss, prediction, and predicted-pose plots.
+  Use `--no-plot` for a non-interactive run.
 
 DIFFERENCES FROM MATLAB
   - A chromosome is a 1D array of 24 values.
