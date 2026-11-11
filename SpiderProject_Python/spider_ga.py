@@ -22,6 +22,7 @@ whole_legs = True  # only allow crossover between legs
 
 # Choose selection method: 'tournament' or 'roulette'
 selection_method = 'tournament'
+default_gait_frames = 300
 
 # Angle limits for one leg: [theta1 theta2 theta3], repeated for all 8 legs.
 lb = np.tile([-0.5, -1.2, -1.8], 8)  # the lowest allowed values
@@ -45,7 +46,7 @@ def select_parents(pop, fitness):
     )
 
 
-def run_ga(target_feet=None, prev_chrom=None, seed=None):
+def run_ga(target_feet=None, prev_chrom=None, seed=None, verbose=False):
     #Optimises one 24 angle spider pose and returns the results. If there isn't a target pose supplied then the midpoint of the joint limits is used a neutral reference pose.
     #The dictionary that gets returned contains the best chromosome, the fitness and its fitness history over each generation
     rng_state = np.random.get_state()
@@ -77,6 +78,14 @@ def run_ga(target_feet=None, prev_chrom=None, seed=None):
             best_fitness_history[generation] = fitness[generation_best]
             average_fitness_history[generation] = np.mean(fitness)
 
+            if verbose:
+                print(
+                    f"  Generation {generation + 1:3d}/{n_gen}: "
+                    f"best={best_fitness:.6f}, "
+                    f"average={average_fitness_history[generation]:.6f}",
+                    flush=True,
+                )
+
             if best_fitness >= 1.0 - 1e-10:
                 best_fitness_history[generation:] = best_fitness
                 average_fitness_history[generation:] = np.mean(fitness)
@@ -104,21 +113,85 @@ def run_ga(target_feet=None, prev_chrom=None, seed=None):
         np.random.set_state(rng_state)
 
 
+def generate_gait_targets(n_frames=default_gait_frames):
+    #Generates a smooth gait sequence of target joint angles
+    
+    if n_frames < 1:
+        raise ValueError('n_frames must be at least 1.')
+
+    neutral = (lb + ub) / 2
+    phase = np.linspace(0, 2 * np.pi, n_frames, endpoint=False)
+    targets = np.tile(neutral, (n_frames, 1))
+
+    for leg in range(8):
+        leg_phase = phase + (leg % 2) * np.pi
+        start = 3 * leg
+        targets[:, start] += 0.18 * np.sin(leg_phase)
+        targets[:, start + 1] += 0.20 * np.sin(leg_phase)
+        targets[:, start + 2] += 0.25 * np.sin(leg_phase)
+
+    return np.clip(targets, lb, ub)
+
+
+def run_gait(n_frames=default_gait_frames, seed=None, verbose=False):
+    #Optimises one chromosome per frame and carries the pose continuity forward
+    target_chroms = generate_gait_targets(n_frames)
+    gait = np.empty((n_frames, 24))
+    frame_fitness = np.empty(n_frames)
+    previous = None
+
+    for frame, target_chrom in enumerate(target_chroms):
+        if verbose:
+            print(
+                f"\nFrame {frame + 1}/{n_frames}: starting optimisation",
+                flush=True,
+            )
+        frame_seed = None if seed is None else seed + frame
+        result = run_ga(
+            target_feet=get_feet(target_chrom),
+            prev_chrom=previous,
+            seed=frame_seed,
+            verbose=verbose,
+        )
+        gait[frame] = result['best_chrom']
+        frame_fitness[frame] = result['best_fitness']
+        previous = gait[frame]
+        if verbose:
+            print(
+                f"Frame {frame + 1}/{n_frames} complete: "
+                f"fitness={frame_fitness[frame]:.6f}",
+                flush=True,
+            )
+
+    return {
+        'gait': gait,
+        'target_chroms': target_chroms,
+        'fitness': frame_fitness,
+    }
+
+
 if __name__ == '__main__':
     import matplotlib.pyplot as plt
 
-    result = run_ga(seed=7)
-    print(f"Best fitness: {result['best_fitness']:.6f}")
-    print(f"Generations: {result['generations_run']}")
+    result = run_gait(seed=7, verbose=True)
+    np.save('spider_gait.npy', result['gait'])
+    print(f"Frames: {len(result['gait'])}")
+    print(f"Mean fitness: {np.mean(result['fitness']):.6f}")
 
-    plt.plot(result['best_fitness_history'], label='Best')
-    plt.plot(result['average_fitness_history'], label='Average')
-    plt.xlabel('Generation')
+    plt.plot(result['fitness'])
+    plt.xlabel('Frame')
     plt.ylabel('Fitness')
-    plt.title('Spider GA fitness')
-    plt.legend()
+    plt.title('Spider gait fitness')
     plt.tight_layout()
     plt.show()
 
-    plot_spider_pose(result['best_chrom'], viewAZ=50, viewEL=30)
+    plt.plot(result['gait'][:, :3])
+    plt.xlabel('Frame')
+    plt.ylabel('Joint angle (rad)')
+    plt.title('First leg joint trajectories')
+    plt.legend(('theta1', 'theta2', 'theta3'))
+    plt.tight_layout()
+    plt.show()
+
+    plot_spider_pose(result['gait'][-1], viewAZ=50, viewEL=30)
     plt.show()

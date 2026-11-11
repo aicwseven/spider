@@ -12,12 +12,14 @@ SETUP (run once, inside this folder)
 
 RUN THE GENETIC ALGORITHM
   python spider_ga.py
-  This runs the GA, plots best and average fitness, and displays the final pose.
+  This runs the GA for a 300-frame gait, saves spider_gait.npy, plots frame
+  fitness and joint trajectories, and displays the final pose. Progress is
+  printed for every frame and generation while it trains.
 
 WHAT EACH FILE DOES
   forward_leg_kinematics2.py           Supplied model: positions along one leg
   plot_spider_pose.py                  Supplied model: 3D plot of one pose
-  spider_ga.py                         Complete GA loop and fitness plots
+  spider_ga.py                         Complete GA loop, gait, and plots
   get_feet.py                          Foot positions for one chromosome
   pose_fitness.py                      Scores one chromosome
   tournament_selection.py              Selection
