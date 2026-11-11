@@ -1,6 +1,6 @@
 import numpy as np
 
-from forward_leg_kinematics2 import forward_leg_kinematics2
+from shared.forward_leg_kinematics2 import forward_leg_kinematics2
 
 
 def get_feet(angles):

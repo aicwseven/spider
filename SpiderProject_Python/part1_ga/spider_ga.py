@@ -1,12 +1,12 @@
 import numpy as np
 
-from crossover import crossover
-from get_feet import get_feet
-from mutate import mutate
-from plot_spider_pose import plot_spider_pose
-from pose_fitness import pose_fitness
-from roulette_wheel_selection import roulette_wheel_selection
-from tournament_selection import tournament_selection
+from part1_ga.crossover import crossover
+from part1_ga.mutate import mutate
+from part1_ga.pose_fitness import pose_fitness
+from part1_ga.roulette_wheel_selection import roulette_wheel_selection
+from part1_ga.tournament_selection import tournament_selection
+from shared.get_feet import get_feet
+from shared.plot_spider_pose import plot_spider_pose
 
 # GA parameters
 n_pop = 50  # number of chromosomes in each population

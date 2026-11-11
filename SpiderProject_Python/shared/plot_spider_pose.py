@@ -3,7 +3,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
-from forward_leg_kinematics2 import forward_leg_kinematics2
+from shared.forward_leg_kinematics2 import forward_leg_kinematics2
 
 
 def plot_spider_pose(angles, viewAZ=45, viewEL=45):

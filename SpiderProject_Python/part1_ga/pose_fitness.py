@@ -1,6 +1,6 @@
 import numpy as np
 
-from get_feet import get_feet
+from shared.get_feet import get_feet
 
 
 def pose_fitness(chrom, target_feet, prev_chrom, w_smooth):
