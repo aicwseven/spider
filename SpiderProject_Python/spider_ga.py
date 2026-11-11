@@ -142,7 +142,7 @@ def run_ga(target_feet=None, prev_chrom=None, seed=None, verbose=False, initial_
 
 
 def generate_gait_targets(n_frames=default_gait_frames):
-    """Generate smooth, phase-shifted target joint angles for a gait."""
+    #Generates a smooth gait sequence of target joint angles
     if n_frames < 1:
         raise ValueError('n_frames must be at least 1.')
 
@@ -161,7 +161,7 @@ def generate_gait_targets(n_frames=default_gait_frames):
 
 
 def run_gait(n_frames=default_gait_frames, seed=None, verbose=False):
-    """Optimise one chromosome per gait frame with pose carry-over."""
+    #Optimises one chromosome per frame and carries the pose continuity forward
     target_chroms = generate_gait_targets(n_frames)
     gait = np.empty((n_frames, 24))
     frame_fitness = np.empty(n_frames)
