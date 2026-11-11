@@ -16,6 +16,14 @@ RUN THE GENETIC ALGORITHM
   fitness and joint trajectories, and displays the final pose. Progress is
   printed for every frame and generation while it trains.
 
+  Useful options:
+    python spider_ga.py --frames 10 --seed 7 --quiet
+    python spider_ga.py --frames 300 --output results\spider_gait.npy
+    python spider_ga.py --frames 10 --seed 7 --quiet --no-plot
+
+  The seed makes the optimisation reproducible. The output is a NumPy array
+  with shape (number_of_frames, 24).
+
 WHAT EACH FILE DOES
   forward_leg_kinematics2.py           Supplied model: positions along one leg
   plot_spider_pose.py                  Supplied model: 3D plot of one pose
