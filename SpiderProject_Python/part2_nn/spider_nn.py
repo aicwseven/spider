@@ -26,14 +26,21 @@ class MLP:
         hidden = np.tanh(inputs @ self.weights1 + self.bias1)
         return hidden @ self.weights2 + self.bias2
 
-    def train(self, inputs, targets, epochs=3000, learning_rate=0.01):
-        history = np.empty(epochs)
+    def train(self, inputs, targets, validation_inputs=None, validation_targets=None, epochs=3000, learning_rate=0.01):
+        history = np.empty((epochs, 2))
         count = inputs.shape[0]
         for epoch in range(epochs):
             hidden = np.tanh(inputs @ self.weights1 + self.bias1)
             predictions = hidden @ self.weights2 + self.bias2
             error = predictions - targets
-            history[epoch] = np.mean(error ** 2)
+            history[epoch, 0] = np.mean(error ** 2)
+            if validation_inputs is not None and validation_targets is not None:
+                validation_error = (
+                    self.predict(validation_inputs) - validation_targets
+                )
+                history[epoch, 1] = np.mean(validation_error ** 2)
+            else:
+                history[epoch, 1] = np.nan
 
             output_gradient = 2 * error / count
             weights2_gradient = hidden.T @ output_gradient
@@ -77,31 +84,47 @@ def main():
 
     targets = generate_gait_targets(args.frames)
     inputs = phase_inputs(args.frames)
+    if args.frames < 2:
+        raise ValueError('--frames must be at least 2.')
     split = max(1, int(0.8 * args.frames))
+    rng = np.random.default_rng(args.seed)
+    order = rng.permutation(args.frames)
+    train_indices = order[:split]
+    validation_indices = order[split:]
     network = MLP(seed=args.seed)
 
     target_scale = ub - lb
     scaled_targets = 2 * (targets - lb) / target_scale - 1
     history = network.train(
-        inputs[:split],
-        scaled_targets[:split],
+        inputs[train_indices],
+        scaled_targets[train_indices],
+        inputs[validation_indices],
+        scaled_targets[validation_indices],
         epochs=args.epochs,
     )
 
     scaled_predictions = network.predict(inputs)
     predictions = lb + (scaled_predictions + 1) * target_scale / 2
     predictions = np.clip(predictions, lb, ub)
-    test_error = np.mean((predictions[split:] - targets[split:]) ** 2)
+    train_error = np.mean(
+        (predictions[train_indices] - targets[train_indices]) ** 2
+    )
+    validation_error = np.mean(
+        (predictions[validation_indices] - targets[validation_indices]) ** 2
+    )
 
     network.save(args.model)
     print(f'Model saved to {Path(args.model)}')
-    print(f'Test mean squared error: {test_error:.8f}')
+    print(f'Training mean squared error: {train_error:.8f}')
+    print(f'Validation mean squared error: {validation_error:.8f}')
 
     if not args.no_plot:
-        plt.plot(history)
+        plt.plot(history[:, 0], label='training')
+        plt.plot(history[:, 1], label='validation')
         plt.xlabel('Epoch')
         plt.ylabel('Mean squared error')
         plt.title('Neural-network training loss')
+        plt.legend()
         plt.tight_layout()
         plt.show()
 

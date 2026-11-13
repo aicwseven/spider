@@ -13,7 +13,8 @@ The supplied MATLAB model is reproduced in Python for forward kinematics and
 perceptron with two phase inputs (sine and cosine) and 24 joint-angle outputs.
 The targets are generated from the same phase-shifted gait definition used by
 the GA. The network uses tanh hidden units, mean squared error, and
-gradient-descent backpropagation.
+gradient-descent backpropagation. Samples are shuffled using the selected seed
+before an 80/20 training-validation split, and both losses are reported.
 
 SETUP (run once, inside this folder)
   python -m pip install -r requirements.txt
@@ -42,7 +43,9 @@ WHAT EACH FILE DOES
 RUN THE NEURAL NETWORK
   python run_nn.py
   This trains on a 300-frame gait, saves `spider_nn_model.npz`, reports test
-  error, and displays loss, prediction, and predicted-pose plots.
+  training and validation errors, and displays both loss curves, prediction,
+  and predicted-pose plots. A large gap between the curves indicates possible
+  overfitting.
   Use `--no-plot` for a non-interactive run.
 
 DIFFERENCES FROM MATLAB
