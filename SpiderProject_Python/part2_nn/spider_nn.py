@@ -121,8 +121,14 @@ def main():
     )
 
     # Calculate prediction errors for each of the 24 joints.
-    joint_errors = np.mean((predictions - targets) ** 2, axis=0)
-    joint_mae = np.mean(np.abs(predictions - targets), axis=0)
+    joint_errors = np.mean(
+        (predictions[validation_indices] - targets[validation_indices]) ** 2,
+        axis=0
+    )
+    joint_mae = np.mean(
+        np.abs(predictions[validation_indices] - targets[validation_indices]),
+        axis=0
+    )
 
     network.save(args.model)
     print(f'Model saved to {Path(args.model)}')
