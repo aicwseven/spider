@@ -1,3 +1,4 @@
+
 """NumPy neural network for predicting 24 spider joint angles from gait phase."""
 
 import argparse
@@ -82,11 +83,17 @@ def main():
     parser.add_argument('--no-plot', action='store_true')
     args = parser.parse_args()
 
+    # Check that enough frames are available for training and validation.
+    if args.frames < 5:
+        raise ValueError('--frames must be at least 5.')
+
+    if args.epochs < 1:
+        raise ValueError('--epochs must be at least 1.')
+
     targets = generate_gait_targets(args.frames)
     inputs = phase_inputs(args.frames)
-    if args.frames < 2:
-        raise ValueError('--frames must be at least 2.')
-    split = max(1, int(0.8 * args.frames))
+
+    split = int(0.8 * args.frames)
     rng = np.random.default_rng(args.seed)
     order = rng.permutation(args.frames)
     train_indices = order[:split]
@@ -113,10 +120,25 @@ def main():
         (predictions[validation_indices] - targets[validation_indices]) ** 2
     )
 
+    # Calculate prediction errors for each of the 24 joints.
+    joint_errors = np.mean((predictions - targets) ** 2, axis=0)
+    joint_mae = np.mean(np.abs(predictions - targets), axis=0)
+
     network.save(args.model)
     print(f'Model saved to {Path(args.model)}')
     print(f'Training mean squared error: {train_error:.8f}')
     print(f'Validation mean squared error: {validation_error:.8f}')
+
+    print('\nIndividual joint prediction errors:')
+    for i in range(24):
+        print(
+            f'Joint {i + 1:2d}: '
+            f'MSE = {joint_errors[i]:.8f}, '
+            f'MAE = {joint_mae[i]:.8f}'
+        )
+
+    print(f'\nAverage joint MSE: {np.mean(joint_errors):.8f}')
+    print(f'Average joint MAE: {np.mean(joint_mae):.8f}')
 
     if not args.no_plot:
         plt.plot(history[:, 0], label='training')
