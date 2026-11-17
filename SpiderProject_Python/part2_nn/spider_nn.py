@@ -140,7 +140,12 @@ def main():
     print(f'\nAverage joint MSE: {np.mean(joint_errors):.8f}')
     print(f'Average joint MAE: {np.mean(joint_mae):.8f}')
 
+    # Save training history for later analysis.
+    np.save('spider_nn_training_history.npy', history)
+
     if not args.no_plot:
+        # Training and validation loss.
+        plt.figure()
         plt.plot(history[:, 0], label='training')
         plt.plot(history[:, 1], label='validation')
         plt.xlabel('Epoch')
@@ -150,6 +155,8 @@ def main():
         plt.tight_layout()
         plt.show()
 
+        # Original first-joint comparison.
+        plt.figure()
         plt.plot(targets[:, 0], label='target')
         plt.plot(predictions[:, 0], '--', label='prediction')
         plt.xlabel('Frame')
@@ -158,6 +165,40 @@ def main():
         plt.tight_layout()
         plt.show()
 
+        # Compare predictions across four different legs.
+        plt.figure()
+
+        selected_joints = [0, 6, 12, 18]
+
+        for joint in selected_joints:
+            plt.plot(
+                targets[:, joint],
+                label=f'Target joint {joint + 1}'
+            )
+            plt.plot(
+                predictions[:, joint],
+                '--',
+                label=f'Predicted joint {joint + 1}'
+            )
+
+        plt.xlabel('Frame')
+        plt.ylabel('Joint angle (rad)')
+        plt.title('Predicted vs target joint angles')
+        plt.legend()
+        plt.tight_layout()
+        plt.show()
+
+        # Display prediction error for all 24 joints.
+        plt.figure()
+        plt.bar(range(1, 25), joint_errors)
+        plt.xlabel('Joint')
+        plt.ylabel('Mean squared error')
+        plt.title('Prediction error for each joint')
+        plt.xticks(range(1, 25))
+        plt.tight_layout()
+        plt.show()
+
+        # Display the final predicted spider pose.
         plot_spider_pose(predictions[-1], viewAZ=50, viewEL=30)
         plt.show()
 
