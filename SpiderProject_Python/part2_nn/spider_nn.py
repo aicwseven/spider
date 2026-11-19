@@ -76,26 +76,36 @@ def phase_inputs(frame_count):
 def main():
     parser = argparse.ArgumentParser(
         description='Train a neural network to predict spider joint angles.')
-    parser.add_argument('--frames', type=int, default=300)
+    parser.add_argument('--frames', type=int, default=300,
+                        help='number of synthetic frames to use without --gait')
+    parser.add_argument('--gait', type=Path,
+                        help='train on a saved .npy gait')
     parser.add_argument('--epochs', type=int, default=3000)
     parser.add_argument('--seed', type=int, default=7)
     parser.add_argument('--model', default='spider_nn_model.npz')
     parser.add_argument('--no-plot', action='store_true')
     args = parser.parse_args()
 
-    # Check that enough frames are available for training and validation.
-    if args.frames < 5:
-        raise ValueError('--frames must be at least 5.')
-
     if args.epochs < 1:
         raise ValueError('--epochs must be at least 1.')
 
-    targets = generate_gait_targets(args.frames)
-    inputs = phase_inputs(args.frames)
+    if args.gait is None:
+        if args.frames < 5:
+            parser.error('--frames must be at least 5.')
+        targets = generate_gait_targets(args.frames)
+    else:
+        targets = np.load(args.gait)
+        if (not isinstance(targets, np.ndarray) or targets.ndim != 2
+                or targets.shape[1] != 24 or len(targets) < 5):
+            parser.error('--gait needs at least 5 frames with 24 angles each.')
 
-    split = int(0.8 * args.frames)
+    # use one phase input for each row of joint angles.
+    frame_count = len(targets)
+    inputs = phase_inputs(frame_count)
+
+    split = int(0.8 * frame_count)
     rng = np.random.default_rng(args.seed)
-    order = rng.permutation(args.frames)
+    order = rng.permutation(frame_count)
     train_indices = order[:split]
     validation_indices = order[split:]
     network = MLP(seed=args.seed)
