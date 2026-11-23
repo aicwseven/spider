@@ -27,7 +27,7 @@ class MLP:
         hidden = np.tanh(inputs @ self.weights1 + self.bias1)
         return hidden @ self.weights2 + self.bias2
 
-    def train(self, inputs, targets, validation_inputs=None, validation_targets=None, epochs=3000, learning_rate=0.01):
+    def train(self, inputs, targets, validation_inputs=None, validation_targets=None, epochs=3000, learning_rate=1.0):
         history = np.empty((epochs, 2))
         count = inputs.shape[0]
         for epoch in range(epochs):
