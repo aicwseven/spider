@@ -43,7 +43,7 @@ class MLP:
             else:
                 history[epoch, 1] = np.nan
 
-            output_gradient = 2 * error / count
+            output_gradient = 2 * error / (count * targets.shape[1])
             weights2_gradient = hidden.T @ output_gradient
             bias2_gradient = np.sum(output_gradient, axis=0)
             hidden_gradient = (
