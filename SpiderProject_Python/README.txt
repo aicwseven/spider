@@ -1,54 +1,51 @@
-Hello, Dion here.
 M33174 Spider Coursework
 
 This is a Python implementation of the supplied MATLAB spider model, using
 NumPy and Matplotlib.
 
-This project implements Part 1 of the coursework. The genetic algorithm
-evolves a population of 24-angle spider poses toward target foot positions
-generated from a phase-shifted gait sequence.
-
-The supplied MATLAB model is reproduced in Python for forward kinematics and
-3D pose visualisation. Part 2 is implemented in `spider_nn.py`. It uses a NumPy multilayer
-perceptron with two phase inputs (sine and cosine) and 24 joint-angle outputs.
-The targets are generated from the same phase-shifted gait definition used by
-the GA. The network uses tanh hidden units, mean squared error, and
-gradient-descent backpropagation. Samples are shuffled using the selected seed
-before an 80/20 training-validation split, and both losses are reported.
-
-SETUP (run once, inside this folder)
+SETUP
+Run these commands from the SpiderProject_Python folder.
   python -m pip install -r requirements.txt
 
-RUN THE GENETIC ALGORITHM
-  python run_ga.py
-  This runs the GA for a 300-frame gait, saves spider_gait.npy, plots frame
-  fitness and joint trajectories, and displays the final pose. Progress is
-  printed for every frame and generation while it trains.
+PART 1: GENERATE THE GA GAIT
+  python run_ga.py --frames 300 --seed 7 --quiet --no-plot --output spider_gait.npy
 
-  Useful options:
-    python run_ga.py --frames 10 --seed 7 --quiet
-    python run_ga.py --frames 300 --output results\spider_gait.npy
-    python run_ga.py --frames 10 --seed 7 --quiet --no-plot
+Each of the 300 rows has 24 angles in radians, with three angles per leg in the order L1, L2, L3, L4, R4, R3, R2, R1.
 
-  The seed makes the optimisation reproducible. The output is a NumPy array
-  with shape (number_of_frames, 24).
+The GA scores how closely the feet match the target for each frame and
+penalises large changes from the previous frame. It uses tournament
+selection, crossover at leg boundaries to keep each leg's three angles
+together, and Gaussian mutation within the joint limits.
 
-WHAT EACH FILE DOES
-  part1_ga/                            Genetic Algorithm implementation
-  part2_nn/                            Neural-network implementation
-  shared/                              Kinematics and visualisation
-  run_ga.py                            Part 1 entry point
-  run_nn.py                            Part 2 entry point
+Omit --quiet to see best and average fitness at each generation. Omit
+--no-plot to see frame fitness, the first leg's angles, and the final pose.
+The submitted run's mean frame fitness was 0.998318. This score reflects
+both foot placement error and changes between frames.
 
-RUN THE NEURAL NETWORK
-  python run_nn.py
-  This trains on a 300-frame gait, saves `spider_nn_model.npz`, reports test
-  training and validation errors, and displays both loss curves, prediction,
-  and predicted-pose plots. A large gap between the curves indicates possible
-  overfitting.
-  Use `--no-plot` for a non-interactive run.
+PART 2: TRAIN THE NUMPY NETWORK
+  python run_nn.py --gait ga_training_gait.npy --epochs 40000 --seed 7 --model spider_nn_model.npz --no-plot
 
-DIFFERENCES FROM MATLAB
-  - A chromosome is a 1D array of 24 values.
-  - Random numbers differ between the two languages, so results from random tests
-    will not match exactly.
+The inputs are the sine and cosine of gait phase, which wrap smoothly
+around the cycle. The network has 32 tanh hidden units and 24 linear
+outputs, one for each joint angle. The GA angles are scaled to [-1, 1]
+using the joint limits. We train with mean squared error and full-batch
+gradient descent, computing the gradients in NumPy. The learning rate is
+1.0, the best value among the rates we tried.
+
+The seed determines the starting weights and the shuffled 80/20
+training and validation split. The submitted model's validation MSE was
+0.00011242 rad² and its validation MAE was 0.00697 rad (about 0.40 degrees).
+The validation frames are from the same gait cycle, so this measures
+prediction at held-out phases of that cycle.
+
+EXPORT PREDICTIONS FROM THE SAVED MODEL
+  python -m shared.spider_gait_export --model nn_model.npz --frames 300 --output nn_gait.csv
+
+This uses the submitted model without retraining. Each CSV row contains
+the frame index, phase, 24 joint angles, and 3D positions of the eight feet.
+
+FOLDERS
+  part1_ga/             Genetic algorithm
+  part2_nn/             NumPy neural network
+  shared/               Kinematics, plotting, and CSV export
+  library_comparison/   Optional PyTorch comparison (see README)
