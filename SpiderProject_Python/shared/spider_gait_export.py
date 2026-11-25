@@ -1,6 +1,9 @@
 
 """Export a complete predicted spider gait to a CSV file."""
 
+# this program uses trained network (nn_model.npz) to make a full walk without
+# retraining, works out where the feet end up, and saves it all to a CSV that can be open in Excel
+
 import argparse
 import csv
 from pathlib import Path
@@ -28,10 +31,10 @@ def load_model(model_path):
         raise FileNotFoundError(
             f"Model file not found: {model_path}"
         )
-
+# allow_pickle=False means only plain number arrays are loaded
     with np.load(model_path, allow_pickle=False) as model:
         required = ["weights1", "bias1", "weights2", "bias2"]
-
+## Make sure all four sets of weights and biases are in the file
         for key in required:
             if key not in model:
                 raise ValueError(
@@ -42,7 +45,11 @@ def load_model(model_path):
         bias1 = model["bias1"]
         weights2 = model["weights2"]
         bias2 = model["bias2"]
-
+        
+    # Check the shapes fit our network (2 inputs in, 24 angles out), so a
+    # wrong or broken file gives a clear error instead of nonsense angles
+    
+    
     if (
         weights1.ndim != 2
         or weights1.shape[0] != 2
