@@ -185,6 +185,13 @@ def run_gait(n_frames=default_gait_frames, seed=None, verbose=False):
         gait[frame] = result['best_chrom']
         frame_fitness[frame] = result['best_fitness']
         previous = gait[frame]
+
+        # Keep frame 1's fitness history for the fitness-over-generations plot.
+        # Frame 1 starts from random poses, so it shows the GA improving.
+        if frame == 0:
+            first_best_history = result['best_fitness_history']
+            first_average_history = result['average_fitness_history']
+        
         if verbose:
             print(
                 f"Frame {frame + 1}/{n_frames} complete: "
@@ -196,6 +203,8 @@ def run_gait(n_frames=default_gait_frames, seed=None, verbose=False):
         'gait': gait,
         'target_chroms': target_chroms,
         'fitness': frame_fitness,
+        'first_best_history': first_best_history,
+        'first_average_history': first_average_history,
     }
 
 
@@ -236,6 +245,16 @@ if __name__ == '__main__':
         plt.xlabel('Frame')
         plt.ylabel('Fitness')
         plt.title('Spider gait fitness')
+        plt.tight_layout()
+        plt.show()
+
+         # Fitness over generations for frame 1
+        plt.plot(result['first_best_history'], label='best')
+        plt.plot(result['first_average_history'], label='average')
+        plt.xlabel('Generation')
+        plt.ylabel('Fitness')
+        plt.title('Fitness over generations (frame 1)')
+        plt.legend()
         plt.tight_layout()
         plt.show()
 
