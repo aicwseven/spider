@@ -1,19 +1,22 @@
 
 """NumPy neural network for predicting 24 spider joint angles from gait phase."""
+## Part 2: the network learns the walk from our Part 1. You give it a point in the walk cycle (the phase) and it predicts all 24 joint angles for that moment.
+# Everything is built in NumPy, with no machine learning libraries, so the training and backpropagation are written below.
 
 import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-
+## lb and ub are the joint limits from the GA, used here to scale the angles
 from part1_ga.spider_ga import generate_gait_targets, lb, ub
 from shared.plot_spider_pose import plot_spider_pose
 
 
 class MLP:
     """A two-layer tanh network trained with mean squared error."""
-
+# Layout: 2 inputs -> 32 hidden neurons (tanh) -> 24 outputs (one per angle)
+# the Biases starts at 0
     def __init__(self, input_size=2, hidden_size=32, output_size=24, seed=7):
         rng = np.random.default_rng(seed)
         self.weights1 = rng.normal(0, np.sqrt(2 / input_size),
@@ -26,7 +29,8 @@ class MLP:
     def predict(self, inputs):
         hidden = np.tanh(inputs @ self.weights1 + self.bias1)
         return hidden @ self.weights2 + self.bias2
-
+        
+# Full-batch gradient descent
     def train(self, inputs, targets, validation_inputs=None, validation_targets=None, epochs=3000, learning_rate=1.0):
         history = np.empty((epochs, 2))
         count = inputs.shape[0]
@@ -42,7 +46,8 @@ class MLP:
                 history[epoch, 1] = np.mean(validation_error ** 2)
             else:
                 history[epoch, 1] = np.nan
-
+                
+# Backpropagation:
             output_gradient = 2 * error / (count * targets.shape[1])
             weights2_gradient = hidden.T @ output_gradient
             bias2_gradient = np.sum(output_gradient, axis=0)
@@ -51,13 +56,15 @@ class MLP:
             )
             weights1_gradient = inputs.T @ hidden_gradient
             bias1_gradient = np.sum(hidden_gradient, axis=0)
-
+# Pass the error back to the hidden layer. (1 - hidden ** 2) is the derivative of tanh(above).
+# Gradients for the first layer (below).
             self.weights2 -= learning_rate * weights2_gradient
             self.bias2 -= learning_rate * bias2_gradient
             self.weights1 -= learning_rate * weights1_gradient
             self.bias1 -= learning_rate * bias1_gradient
         return history
 
+    #Save the trained weights so the model can be used again without retraining.
     def save(self, path):
         np.savez(
             path,
@@ -67,7 +74,7 @@ class MLP:
             bias2=self.bias2,
         )
 
-
+## Turn each frame number into a point in the walk cycle (0 to 2pi).
 def phase_inputs(frame_count):
     phase = np.linspace(0, 2 * np.pi, frame_count, endpoint=False)
     return np.column_stack((np.sin(phase), np.cos(phase)))
@@ -93,6 +100,7 @@ def main():
         if args.frames < 5:
             parser.error('--frames must be at least 5.')
         targets = generate_gait_targets(args.frames)
+        # Check the file is the right shape before training on it
     else:
         targets = np.load(args.gait)
         if (not isinstance(targets, np.ndarray) or targets.ndim != 2
@@ -103,6 +111,10 @@ def main():
     frame_count = len(targets)
     inputs = phase_inputs(frame_count)
 
+    # Split the frames: shuffle them, use 80% to train and keep 20% back to
+    # check the network on frames it hasn't trained on. The seed makes the
+    # shuffle the same every run.
+    
     split = int(0.8 * frame_count)
     rng = np.random.default_rng(args.seed)
     order = rng.permutation(frame_count)
