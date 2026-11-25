@@ -1,3 +1,4 @@
+#This program works out where each foot is for a pose, which the fitness function needs.
 import numpy as np
 
 from shared.forward_leg_kinematics2 import forward_leg_kinematics2
@@ -9,12 +10,12 @@ def get_feet(angles):
     Row order matches the chromosome: L1 L2 L3 L4 R4 R3 R2 R1
     """
     segment_lengths = [1.2, 0.7, 1.0]  # coxa, femur, tibia
-    a, b = 1.5, 1.0
-    base_angles = np.deg2rad([45, 75, 105, 135, -135, -105, -75, -45])
+    a, b = 1.5, 1.0 #Where each leg is attached around the body, in the same order as the chromosomes. Left legs are positive angles, right legs are negative.
+    base_angles = np.deg2rad([45, 75, 105, 135, -135, -105, -75, -45]) 
 
     feet = np.zeros((8, 3))
     for i in range(8):
-        idx = 3 * i  # where this leg's genes are starting (counts from 0)
+        idx = 3 * i  # where this leg's genes are starting (count starts from 0)
         angle = base_angles[i]
         base_pos = [a * np.cos(angle), b * np.sin(angle), 0.0]
         _, _, _, j4 = forward_leg_kinematics2(
@@ -36,6 +37,7 @@ def get_feet_batch(pop):
         femur_angle = elevation + pop[:, idx + 1]
         tibia_angle = femur_angle + pop[:, idx + 2]
 
+        ##theta1 swings the leg around from where it's attached. Because left and right legs point opposite ways, the same theta1 moves left legs backwards and right legs forwards
         # Add up how far this leg reaches out from the body.
         reach = (1.2 * np.cos(elevation) + 0.7 * np.cos(femur_angle)
                  + np.cos(tibia_angle))
